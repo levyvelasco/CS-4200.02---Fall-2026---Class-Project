@@ -3,200 +3,322 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <title>Portfolio Intelligence</title>
   <link rel="stylesheet" href="/static/styles.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/">
-      <span class="brand-mark">P</span>
-      <span><strong>Portfolio Intelligence</strong><small>Research workspace</small></span>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="6" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="18" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.8 6.8 0 0 0 9.7 9.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.4v.1"/></g></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.1"/></g></symbol>
+  </svg>
+
+  <header class="appbar">
+    <a class="brand" href="/" aria-label="Portfolio Intelligence home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 17l5-6 4 3 7-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-text"><strong>Portfolio Intelligence</strong><small>Research workspace</small></span>
     </a>
-    <div class="topbar-right">
+    <p id="run-status" class="run-status" aria-live="polite">Ready. Choose data and run an analysis.</p>
+    <div class="appbar-right">
+      <span id="run-indicator" class="run-indicator"><i></i><span>Idle</span></span>
       <span id="connection" class="connection"><i></i> Connecting</span>
-      <span class="local-badge">LOCAL SESSION</span>
+      <button id="settings-open" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="drawer">
+        <svg class="ic"><use href="#i-sliders"/></svg><span>Settings</span>
+      </button>
+      <button id="theme-toggle" class="icon-btn icon-only" type="button" aria-label="Switch to dark theme" title="Toggle light / dark theme">
+        <svg class="ic icon-sun"><use href="#i-sun"/></svg>
+        <svg class="ic icon-moon"><use href="#i-moon"/></svg>
+      </button>
     </div>
   </header>
 
-  <div class="workspace">
-    <aside class="sidebar">
-      <div class="sidebar-heading">
-        <div><p class="eyebrow">WORKSPACE</p><h1>Analysis setup</h1></div>
-        <button id="reset-settings" class="icon-button" type="button" title="Reset settings">Reset</button>
-      </div>
+  <div class="controls" role="group" aria-label="Run controls">
+    <div class="controls-inner">
+      <div class="field f-tickers"><label for="tickers">Tickers</label><input id="tickers" value="AAPL, MSFT, GOOGL, AMZN" autocomplete="off" spellcheck="false"></div>
+      <div class="field f-date"><label for="start">From</label><input id="start" type="date" value="2023-01-01"></div>
+      <div class="field f-date"><label for="end">To <span>exclusive</span></label><input id="end" type="date"></div>
+      <div class="field f-num"><label for="cash">Cash</label><input id="cash" class="mono" type="number" min="0" step="any" value="10000"></div>
+      <div class="field f-num"><label for="fee">Fee / trade</label><input id="fee" class="mono" type="number" min="0" step="any" value="4.95"></div>
+      <div class="field f-num"><label for="picks">Stocks</label><input id="picks" class="mono" type="number" min="1" value="4"></div>
+      <label class="switch" for="use-qwen" title="Qwen runs through Ollama on this computer. Leave off for a fast neutral-sentiment run.">
+        <input id="use-qwen" type="checkbox" role="switch">
+        <span class="switch-track" aria-hidden="true"></span>
+        <span class="switch-text">Local LLM</span>
+      </label>
+      <button id="run-analysis" class="btn primary run" type="button"><span>Run pipeline</span><svg class="ic"><use href="#i-arrow"/></svg></button>
+    </div>
+  </div>
 
-      <section class="setup-card">
-        <div class="section-title"><span class="section-icon">01</span><div><h2>Data</h2><p>Prices, headlines and date range</p></div></div>
-        <label for="tickers">Tickers <span>comma separated</span></label>
-        <input id="tickers" value="AAPL, MSFT, GOOGL, AMZN" autocomplete="off">
-        <div class="field-pair">
-          <div><label for="start">Start date</label><input id="start" type="date" value="2023-01-01"></div>
-          <div><label for="end">End date <span>exclusive</span></label><input id="end" type="date"></div>
+  <div class="layout">
+    <nav class="rail" aria-label="Pipeline stages">
+      <p class="rail-title">Pipeline</p>
+      <ol id="rail">
+        <li data-stage="load" data-state="idle"><a href="#stage-load"><span class="dot"></span><span class="num">01</span><span class="name">Load</span></a></li>
+        <li data-stage="features" data-state="idle"><a href="#stage-features"><span class="dot"></span><span class="num">02</span><span class="name">Features</span></a></li>
+        <li data-stage="split" data-state="idle"><a href="#stage-split"><span class="dot"></span><span class="num">03</span><span class="name">Split</span></a></li>
+        <li data-stage="normalize" data-state="idle"><a href="#stage-normalize"><span class="dot"></span><span class="num">04</span><span class="name">Normalize</span></a></li>
+        <li data-stage="train" data-state="idle"><a href="#stage-train"><span class="dot"></span><span class="num">05</span><span class="name">Train</span></a></li>
+        <li data-stage="evaluate" data-state="idle"><a href="#stage-evaluate"><span class="dot"></span><span class="num">06</span><span class="name">Evaluate</span></a></li>
+        <li data-stage="sentiment" data-state="idle"><a href="#stage-sentiment"><span class="dot"></span><span class="num">07</span><span class="name">Sentiment</span></a></li>
+        <li data-stage="rank" data-state="idle"><a href="#stage-rank"><span class="dot"></span><span class="num">08</span><span class="name">Rank</span></a></li>
+        <li data-stage="plan" data-state="idle"><a href="#stage-plan"><span class="dot"></span><span class="num">09</span><span class="name">Plan</span></a></li>
+        <li data-stage="explain" data-state="idle"><a href="#stage-explain"><span class="dot"></span><span class="num">10</span><span class="name">Explain</span></a></li>
+      </ol>
+      <a class="rail-log" href="#log-panel">Run log <span id="activity-count" class="count">0</span></a>
+    </nav>
+
+    <main class="story">
+      <section id="intro" class="intro">
+        <p class="eyebrow">Stock trader</p>
+        <h1>From price history to a trade plan, one stage at a time.</h1>
+        <p class="lede">Run the pipeline on the built-in demo data, or load real prices and news first. Every stage below fills in as it finishes, and the recommended plan lands at the top.</p>
+        <div class="intro-actions">
+          <button id="intro-run" class="btn primary" type="button"><span>Run on demo data</span><svg class="ic"><use href="#i-arrow"/></svg></button>
+          <button id="intro-settings" class="btn ghost" type="button">Review settings</button>
         </div>
-        <div class="button-row">
-          <button id="download-prices" class="button button-secondary" type="button">Download / load prices</button>
-          <label class="check compact"><input id="refresh-cache" type="checkbox"><span>Refresh cache</span></label>
+      </section>
+
+      <section id="hero" class="hero" hidden aria-labelledby="hero-title">
+        <div class="hero-main">
+          <p id="hero-eyebrow" class="eyebrow"></p>
+          <h2 id="hero-title"></h2>
+          <p id="hero-explanation" class="hero-text"></p>
+          <div id="hero-goal" class="goal-list"></div>
         </div>
-        <label class="upload-control" for="prices-file"><span>Upload prices CSV</span><span id="prices-source" class="source-pill">Demo data</span></label>
-        <input id="prices-file" class="file-input" type="file" accept=".csv,text/csv">
-        <div class="news-download">
-          <div class="field-pair">
-            <div><label for="news-count">Recent headlines / ticker</label><input id="news-count" type="number" min="1" max="100" value="20"></div>
-            <div class="button-align"><button id="download-news" class="button button-secondary" type="button">Download news</button></div>
+        <dl id="hero-stats" class="hero-stats"></dl>
+      </section>
+
+      <section id="stage-load" class="stage" data-state="idle" data-stage="load">
+        <header class="stage-head">
+          <span class="stage-num">01</span>
+          <h2>Load</h2>
+          <p>Daily prices and timestamped headlines. The demo data runs fully offline.</p>
+          <span class="chip">Waiting</span>
+        </header>
+        <div class="stage-body">
+          <div class="source-row">
+            <div class="source">
+              <span class="source-label">Prices</span>
+              <span id="prices-source" class="source-pill">Demo data</span>
+              <button id="download-prices" class="btn small" type="button">Download / load prices</button>
+            </div>
+            <div class="source">
+              <span class="source-label">News</span>
+              <span id="news-source" class="source-pill">Demo data</span>
+              <button id="download-news" class="btn small" type="button">Download news</button>
+            </div>
           </div>
+          <div class="slot"></div>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="placeholder">Row counts, date range and headlines per ticker appear here.</p>
         </div>
-        <div class="field-pair">
-          <div><label for="news-mode">News source</label><select id="news-mode" class="styled-select"><option>GDELT + Yahoo</option><option>GDELT only</option><option>Yahoo only</option></select></div>
-          <div><label for="gdelt-sampling">GDELT sampling</label><select id="gdelt-sampling" class="styled-select" title="Monthly downloads one archive per month; weekly downloads one per week; daily downloads every archive date."><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="daily">Daily</option></select></div>
-        </div>
-        <div>
-          <label for="gdelt-aliases">GDELT aliases</label><input id="gdelt-aliases" title="Enter aliases as TICKER=Company;TICKER=Company" aria-label="GDELT ticker aliases" value="AAPL=Apple;MSFT=Microsoft;GOOGL=Google;AMZN=Amazon">
-        </div>
-        <label class="upload-control" for="news-file"><span>Upload historical news CSV</span><span id="news-source" class="source-pill">Demo data</span></label>
-        <input id="news-file" class="file-input" type="file" accept=".csv,text/csv">
-        <label class="upload-control" for="gdelt-file"><span>Upload GDELT GKG ZIP/CSV</span><span id="gdelt-source" class="source-pill">None selected</span></label>
-        <input id="gdelt-file" class="file-input" type="file" accept=".zip,.csv,.tsv,.txt">
-        <p class="help-text">Price CSV: date, symbol, close, volume. News CSV: date, symbol, headline. Download news automatically fetches and caches GDELT archives for the selected date range.</p>
       </section>
 
-      <details class="setup-card" open>
-        <summary class="section-title"><span class="section-icon">02</span><div><h2>Evaluation</h2><p>Chronological model splits</p></div></summary>
-        <div class="field-pair">
-          <div><label for="train-end">Train through</label><input id="train-end" type="date" value="2025-12-31"></div>
-          <div><label for="val-end">Validation through</label><input id="val-end" type="date" value="2026-06-30"></div>
+      <section id="stage-features" class="stage" data-state="idle" data-stage="features">
+        <header class="stage-head">
+          <span class="stage-num">02</span>
+          <h2>Features</h2>
+          <p>Six numbers per stock per day, plus one sentiment score. The label is the forward 20-day return.</p>
+          <span class="chip">Waiting</span>
+        </header>
+        <div class="stage-body">
+          <div class="slot"></div>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="placeholder">Feature names and sample rows appear here, before normalization.</p>
         </div>
-        <div class="field-pair">
-          <div><label for="hidden">Hidden layers</label><input id="hidden" value="32,16"></div>
-          <div><label for="learning-rate">Learning rate</label><input id="learning-rate" type="number" min="0.000001" max="1" step="any" value="0.001"></div>
+      </section>
+
+      <section id="stage-split" class="stage" data-state="idle" data-stage="split">
+        <header class="stage-head">
+          <span class="stage-num">03</span>
+          <h2>Split</h2>
+          <p>Train, validation and test by date. Labels that cross a boundary are dropped, which leaves an embargo gap.</p>
+          <span class="chip">Waiting</span>
+        </header>
+        <div class="stage-body">
+          <div class="slot"></div>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="placeholder">A timeline of the three date ranges appears here.</p>
         </div>
-        <div class="field-pair">
-          <div><label for="epochs">Epochs / model</label><input id="epochs" type="number" min="1" max="10000" value="30"></div>
-          <div><label for="sentiment-weight">Max sentiment weight</label><input id="sentiment-weight" type="number" min="0" step="any" value="0.25"></div>
+      </section>
+
+      <section id="stage-normalize" class="stage" data-state="idle" data-stage="normalize">
+        <header class="stage-head">
+          <span class="stage-num">04</span>
+          <h2>Normalize</h2>
+          <p>Means and spreads come from training rows only, then get reused for validation and test.</p>
+          <span class="chip">Waiting</span>
+        </header>
+        <div class="stage-body">
+          <div class="slot"></div>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="placeholder">Fitted training statistics appear here.</p>
         </div>
-        <label class="check"><input id="early-stopping" type="checkbox"><span>Early stopping (patience 10)</span></label>
-        <label class="check"><input id="use-qwen" type="checkbox"><span>Score headlines with local Qwen</span></label>
-        <p class="help-text">Qwen runs through Ollama on this computer. Leave off for a fast neutral-sentiment run.</p>
+      </section>
+
+      <section id="stage-train" class="stage" data-state="idle" data-stage="train">
+        <header class="stage-head">
+          <span class="stage-num">05</span>
+          <h2>Train</h2>
+          <p>A feed-forward network with ReLU layers, Adam and MSE loss. Train and validation loss update every epoch.</p>
+          <span class="chip">Waiting</span>
+        </header>
+        <div class="stage-body">
+          <div class="chart-wrap"><canvas id="loss-chart" aria-label="Training and validation loss by epoch"></canvas></div>
+          <div class="slot"></div>
+          <p class="placeholder">The loss curves start as soon as training does.</p>
+        </div>
+      </section>
+
+      <section id="stage-evaluate" class="stage" data-state="idle" data-stage="evaluate">
+        <header class="stage-head">
+          <span class="stage-num">06</span>
+          <h2>Evaluate</h2>
+          <p>Baseline, random forest and network side by side on the held-out test split.</p>
+          <span class="chip">Waiting</span>
+        </header>
+        <div class="stage-body">
+          <div class="slot"></div>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="placeholder">Direction accuracy against the baseline appears here.</p>
+        </div>
+      </section>
+
+      <section id="stage-sentiment" class="stage" data-state="idle" data-stage="sentiment">
+        <header class="stage-head">
+          <span class="stage-num">07</span>
+          <h2>Sentiment</h2>
+          <p>The LLM reads headlines and returns a score from -1 to +1. Code handles every number.</p>
+          <span class="chip">Waiting</span>
+        </header>
+        <div class="stage-body">
+          <div class="slot"></div>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="placeholder">Score coverage by split and a score per stock appear here.</p>
+        </div>
+      </section>
+
+      <section id="stage-rank" class="stage" data-state="idle" data-stage="rank">
+        <header class="stage-head">
+          <span class="stage-num">08</span>
+          <h2>Rank</h2>
+          <p>Expected return and the tuned sentiment weight combine into one final score per stock.</p>
+          <span class="chip">Waiting</span>
+        </header>
+        <div class="stage-body">
+          <div class="slot"></div>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="placeholder">The ranked list, with the picked stocks marked, appears here.</p>
+        </div>
+      </section>
+
+      <section id="stage-plan" class="stage" data-state="idle" data-stage="plan">
+        <header class="stage-head">
+          <span class="stage-num">09</span>
+          <h2>Plan</h2>
+          <p>The A* planner from Assignment 1 finds the cheapest legal trades. Cash never goes negative.</p>
+          <span class="chip">Waiting</span>
+        </header>
+        <div class="stage-body">
+          <div class="slot"></div>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="placeholder">The trade sequence with running cash appears here.</p>
+        </div>
+      </section>
+
+      <section id="stage-explain" class="stage" data-state="idle" data-stage="explain">
+        <header class="stage-head">
+          <span class="stage-num">10</span>
+          <h2>Explain</h2>
+          <p>The plan in plain English. The raw prompt is shown so an invented number is easy to spot.</p>
+          <span class="chip">Waiting</span>
+        </header>
+        <div class="stage-body">
+          <div class="slot"></div>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="placeholder">The written explanation and its prompt appear here.</p>
+        </div>
+      </section>
+
+      <details id="log-panel" class="log-panel">
+        <summary><span>Run log</span><span class="log-actions"><button id="clear-activity" class="btn small ghost" type="button">Clear</button></span></summary>
+        <pre id="activity-log" class="activity-log" aria-live="polite"></pre>
       </details>
-
-      <details class="setup-card">
-        <summary class="section-title"><span class="section-icon">03</span><div><h2>Portfolio</h2><p>Cash, holdings and trade rules</p></div></summary>
-        <div class="field-pair">
-          <div><label for="picks">Stocks to hold</label><input id="picks" type="number" min="1" value="4"></div>
-          <div><label for="cash">Available cash</label><input id="cash" type="number" min="0" step="any" value="10000"></div>
-        </div>
-        <div class="field-pair">
-          <div><label for="fee">Fee / trade</label><input id="fee" type="number" min="0" step="any" value="4.95"></div>
-          <div><label for="tolerance">Goal tolerance %</label><input id="tolerance" type="number" min="0" max="100" step="any" value="0"></div>
-        </div>
-        <label for="holdings">Current holdings JSON</label>
-        <textarea id="holdings" rows="2">{}</textarea>
-        <label for="sell-only">Sell-only tickers <span>comma separated</span></label>
-        <input id="sell-only" autocomplete="off">
-        <label for="trade-quantities">Trade quantities <span>comma separated</span></label>
-        <input id="trade-quantities" value="1,10,100" autocomplete="off">
-        <div class="field-pair">
-          <div><label for="forest-trees">Forest trees</label><input id="forest-trees" type="number" min="1" value="100"></div>
-          <div><label for="forest-depth">Forest max depth</label><input id="forest-depth" type="number" min="1" value="8"></div>
-        </div>
-      </details>
-
-      <div class="run-panel">
-        <button id="run-analysis" class="button button-primary" type="button"><span>Run whole pipeline</span><span aria-hidden="true">→</span></button>
-        <p>Run time depends on history, epochs and local sentiment scoring.</p>
-      </div>
-    </aside>
-
-    <main class="main-content">
-      <div class="page-heading">
-        <div><p class="eyebrow">RESULTS</p><h1>Analysis dashboard</h1><p id="run-status" class="subheading">Ready. Choose data and run an analysis.</p></div>
-        <div id="run-indicator" class="run-indicator"><i></i><span>Idle</span></div>
-      </div>
-
-      <nav class="tabs" aria-label="Analysis views">
-        <button class="tab active" data-view="overview" type="button">Overview</button>
-        <button class="tab" data-view="evaluation" type="button">Evaluation</button>
-        <button class="tab" data-view="sentiment" type="button">Sentiment</button>
-        <button class="tab" data-view="trades" type="button">Portfolio & trades</button>
-        <button class="tab" data-view="activity" type="button">Live activity <span id="activity-count" class="count-badge">0</span></button>
-      </nav>
-
-      <section id="view-overview" class="view active">
-        <div id="empty-state" class="empty-state">
-          <div class="empty-mark">P</div>
-          <h2>Your results will appear here</h2>
-          <p>Run the pipeline to see a concise overview, evaluation metrics, sentiment coverage and the generated trade plan.</p>
-          <div class="empty-hints"><span>01 &nbsp; Configure data</span><span>02 &nbsp; Run analysis</span><span>03 &nbsp; Review results</span></div>
-        </div>
-        <div id="overview-results" hidden>
-          <div id="summary-cards" class="summary-grid"></div>
-          <div class="content-grid">
-            <article class="result-card span-two">
-              <div class="card-heading"><div><p class="eyebrow">LATEST SIGNAL</p><h2>Model ranking</h2></div><span id="decision-date" class="date-pill"></span></div>
-              <div class="table-wrap"><table><thead><tr><th>Ticker</th><th>Forecast</th><th>Sentiment</th><th>Score</th><th>Context</th></tr></thead><tbody id="ranking-body"></tbody></table></div>
-            </article>
-            <article class="result-card">
-              <div class="card-heading"><div><p class="eyebrow">PORTFOLIO</p><h2>Allocation snapshot</h2></div></div>
-              <div id="portfolio-snapshot" class="detail-list"></div>
-            </article>
-            <article class="result-card">
-              <div class="card-heading"><div><p class="eyebrow">MODEL NOTE</p><h2>Explanation</h2></div></div>
-              <p id="explanation" class="explanation-text"></p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section id="view-evaluation" class="view">
-        <div class="content-grid">
-          <article class="result-card span-two">
-            <div class="card-heading"><div><p class="eyebrow">HELD-OUT TEST</p><h2>Model comparison</h2></div><span class="muted">Test split</span></div>
-            <div class="table-wrap"><table><thead><tr><th>Model</th><th>Direction accuracy</th><th>Return MSE</th></tr></thead><tbody id="model-body"></tbody></table></div>
-          </article>
-          <article class="result-card span-two">
-            <div class="card-heading"><div><p class="eyebrow">EXPANDING WINDOWS</p><h2>Walk-forward validation</h2></div><span id="walk-forward-label" class="muted"></span></div>
-            <div id="walk-forward-grid" class="metric-grid"></div>
-            <p id="walk-forward-note" class="help-text"></p>
-          </article>
-          <article class="result-card">
-            <div class="card-heading"><div><p class="eyebrow">TEST SPLIT</p><h2>Top-pick returns</h2></div></div>
-            <div id="top-pick-returns" class="detail-list"></div>
-          </article>
-        </div>
-      </section>
-
-      <section id="view-sentiment" class="view">
-        <article class="result-card">
-          <div class="card-heading"><div><p class="eyebrow">NEWS COVERAGE</p><h2>Sentiment by split</h2></div><span id="sentiment-mode" class="date-pill"></span></div>
-          <div class="table-wrap"><table><thead><tr><th>Split</th><th>Scored rows</th><th>Coverage</th><th>Non-zero</th><th>Distinct values</th></tr></thead><tbody id="sentiment-body"></tbody></table></div>
-          <p id="sentiment-warning" class="help-text"></p>
-        </article>
-      </section>
-
-      <section id="view-trades" class="view">
-        <div class="summary-grid compact-grid" id="trade-summary"></div>
-        <div class="content-grid">
-          <article class="result-card">
-            <div class="card-heading"><div><p class="eyebrow">TARGET VS RESULT</p><h2>Holdings</h2></div></div>
-            <div class="table-wrap"><table><thead><tr><th>Ticker</th><th>Target</th><th>Achieved</th></tr></thead><tbody id="holdings-body"></tbody></table></div>
-          </article>
-          <article class="result-card span-two">
-            <div class="card-heading"><div><p class="eyebrow">SIMULATED EXECUTION</p><h2>Trade plan</h2></div></div>
-            <div class="table-wrap"><table><thead><tr><th>Action</th><th>Shares</th><th>Ticker</th><th>Price</th><th>Fee</th><th>Cash after</th></tr></thead><tbody id="trades-body"></tbody></table></div>
-            <p class="help-text">Uses supplied adjusted closes as simulated execution prices; this is not a live order.</p>
-          </article>
-        </div>
-      </section>
-
-      <section id="view-activity" class="view">
-        <article class="result-card activity-card">
-          <div class="card-heading"><div><p class="eyebrow">WEBSOCKET STREAM</p><h2>Training activity</h2></div><button id="clear-activity" class="button button-quiet" type="button">Clear</button></div>
-          <div class="chart-wrap"><canvas id="loss-chart"></canvas></div>
-          <pre id="activity-log" class="activity-log" aria-live="polite"></pre>
-        </article>
-      </section>
     </main>
   </div>
+
+  <div id="scrim" class="scrim" hidden></div>
+  <aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true" inert>
+    <header class="drawer-head">
+      <div><p class="eyebrow">Configuration</p><h2 id="drawer-title">Settings</h2></div>
+      <div class="drawer-head-actions">
+        <button id="reset-settings" class="btn small ghost" type="button">Reset</button>
+        <button id="settings-close" class="icon-btn icon-only" type="button" aria-label="Close settings"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+    </header>
+    <div class="drawer-body">
+      <fieldset class="group">
+        <legend>Data sources</legend>
+        <label class="upload-control" for="prices-file"><span>Upload prices CSV</span></label>
+        <input id="prices-file" class="file-input" type="file" accept=".csv,text/csv">
+        <label class="upload-control" for="news-file"><span>Upload historical news CSV</span></label>
+        <input id="news-file" class="file-input" type="file" accept=".csv,text/csv">
+        <label class="upload-control" for="gdelt-file"><span>Upload GDELT GKG ZIP / CSV</span><span id="gdelt-source" class="source-pill">None selected</span></label>
+        <input id="gdelt-file" class="file-input" type="file" accept=".zip,.csv,.tsv,.txt">
+        <div class="pair">
+          <div class="field"><label for="news-mode">News source</label><select id="news-mode" class="styled-select"><option>GDELT + Yahoo</option><option>GDELT only</option><option>Yahoo only</option></select></div>
+          <div class="field"><label for="gdelt-sampling">GDELT sampling</label><select id="gdelt-sampling" class="styled-select" title="Monthly downloads one archive per month; weekly downloads one per week; daily downloads every archive date."><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="daily">Daily</option></select></div>
+        </div>
+        <div class="pair">
+          <div class="field"><label for="news-count">Headlines / ticker</label><input id="news-count" class="mono" type="number" min="1" max="100" value="20"></div>
+          <label class="check end"><input id="refresh-cache" type="checkbox"><span>Refresh cache</span></label>
+        </div>
+        <div class="field"><label for="gdelt-aliases">GDELT aliases</label><input id="gdelt-aliases" title="Enter aliases as TICKER=Company;TICKER=Company" aria-label="GDELT ticker aliases" value="AAPL=Apple;MSFT=Microsoft;GOOGL=Google;AMZN=Amazon"></div>
+        <p class="help">Price CSV: date, symbol, close, volume. News CSV: date, symbol, headline. Download news fetches and caches GDELT archives for the date range in the control bar.</p>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Splits and network</legend>
+        <div class="pair">
+          <div class="field"><label for="train-end">Train through</label><input id="train-end" type="date" value="2025-12-31"></div>
+          <div class="field"><label for="val-end">Validation through</label><input id="val-end" type="date" value="2026-06-30"></div>
+        </div>
+        <div class="pair">
+          <div class="field"><label for="hidden">Hidden layers</label><input id="hidden" class="mono" value="32,16"></div>
+          <div class="field"><label for="learning-rate">Learning rate</label><input id="learning-rate" class="mono" type="number" min="0.000001" max="1" step="any" value="0.001"></div>
+        </div>
+        <div class="pair">
+          <div class="field"><label for="epochs">Epochs / model</label><input id="epochs" class="mono" type="number" min="1" max="10000" value="30"></div>
+          <div class="field"><label for="sentiment-weight">Max sentiment weight</label><input id="sentiment-weight" class="mono" type="number" min="0" step="any" value="0.25"></div>
+        </div>
+        <label class="check"><input id="early-stopping" type="checkbox"><span>Early stopping (patience 10)</span></label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Portfolio rules</legend>
+        <div class="field"><label for="tolerance">Goal tolerance %</label><input id="tolerance" class="mono" type="number" min="0" max="100" step="any" value="0"></div>
+        <div class="field"><label for="holdings">Current holdings JSON</label><textarea id="holdings" rows="2" spellcheck="false">{}</textarea></div>
+        <div class="field"><label for="sell-only">Sell-only tickers <span>comma separated</span></label><input id="sell-only" autocomplete="off"></div>
+        <div class="field"><label for="trade-quantities">Trade quantities <span>comma separated</span></label><input id="trade-quantities" class="mono" value="1,10,100" autocomplete="off"></div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Comparison forest</legend>
+        <div class="pair">
+          <div class="field"><label for="forest-trees">Trees</label><input id="forest-trees" class="mono" type="number" min="1" value="100"></div>
+          <div class="field"><label for="forest-depth">Max depth</label><input id="forest-depth" class="mono" type="number" min="1" value="8"></div>
+        </div>
+      </fieldset>
+    </div>
+  </aside>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
